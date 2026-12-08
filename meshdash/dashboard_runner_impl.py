@@ -4,7 +4,6 @@ import time
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Optional
-from http.server import ThreadingHTTPServer
 
 from .dashboard_args_contracts import DashboardArgs
 from .dashboard_setup_contracts import DashboardTrackerFactory, HistoryStoreFactory
@@ -23,6 +22,7 @@ from .dashboard_runtime_context import (
 )
 from .dashboard_setup import open_optional_history_store
 from .dashboard_server import (
+    DashboardHTTPServer,
     build_dashboard_server,
 )
 from .api_system_restart import schedule_backend_restart
@@ -669,7 +669,7 @@ def run_dashboard_runtime(
     make_http_handler_fn: MakeHttpHandlerFn,
     guess_lan_ipv4_fn: GuessLanIpv4Fn,
     default_chat_max_bytes: int,
-    threading_http_server_cls: ThreadingHttpServerCls = ThreadingHTTPServer,
+    threading_http_server_cls: ThreadingHttpServerCls = DashboardHTTPServer,
 ) -> None:
     auto_reconnect = _enable_serial_auto_reconnect(args)
     first_session = True

@@ -15,17 +15,17 @@ def build_dashboard_handler_class(
         # latency and CPU by avoiding a new TCP handshake per request.
         protocol_version = "HTTP/1.1"
 
-        def do_GET(self) -> None:
+        def handle(self) -> None:
             try:
-                dispatch_get_fn(self)
+                super().handle()
             except (BrokenPipeError, ConnectionResetError):
                 return
 
+        def do_GET(self) -> None:
+            dispatch_get_fn(self)
+
         def do_POST(self) -> None:
-            try:
-                dispatch_post_fn(self)
-            except (BrokenPipeError, ConnectionResetError):
-                return
+            dispatch_post_fn(self)
 
         def log_message(self, format: str, *args: object) -> None:
             return

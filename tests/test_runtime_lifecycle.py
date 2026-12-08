@@ -1,11 +1,19 @@
+import http.client
+import json
+import threading
+from contextlib import ExitStack, contextmanager
 from types import SimpleNamespace
 
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from meshdash.dashboard_runner_impl import _build_offline_runtime_context
+from meshdash.dashboard_server import DashboardHTTPServer
+from meshdash.http_api import make_http_handler
 from meshdash.runtime_lifecycle import close_runtime_resources
 
 
@@ -44,6 +52,47 @@ class _ServerRecorder:
         self.closed = True
         if self._error is not None:
             raise self._error
+
+
+def test_dashboard_server_closes_keep_alive_connections_on_handoff() -> None:
+    @contextmanager
+    def serving(radio_state: str, port: int = 0):
+        def state() -> dict[str, object]:
+            return {"summary": {"radio_link": {"state": radio_state}}}
+
+        try:
+            server = DashboardHTTPServer(("127.0.0.1", port), make_http_handler("", state))
+        except PermissionError:
+            pytest.skip("Loopback sockets are unavailable")
+        with server:
+            thread = threading.Thread(target=server.serve_forever, args=(0.01,), daemon=True)
+            thread.start()
+            try:
+                yield server.server_port
+            finally:
+                server.shutdown()
+                thread.join(timeout=2)
+
+    def poll(client: http.client.HTTPConnection) -> str:
+        client.request("GET", "/api/state?lite=1&profile=chat")
+        with client.getresponse() as response:
+            assert response.status == 200
+            return json.load(response)["summary"]["radio_link"]["state"]
+
+    with ExitStack() as cleanup:
+        with serving("connecting") as port:
+            client = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+            cleanup.callback(client.close)
+            assert poll(client) == "connecting"
+            original_socket = client.sock
+            assert original_socket is not None
+            assert poll(client) == "connecting"
+            assert client.sock is original_socket
+
+        assert original_socket.recv(1) == b""
+        client.close()
+        with serving("connected", port):
+            assert poll(client) == "connected"
 
 
 def test_close_runtime_resources_ignores_interface_close_errors() -> None:

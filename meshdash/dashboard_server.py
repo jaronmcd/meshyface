@@ -1,4 +1,8 @@
+import socket
+from contextlib import suppress
 from dataclasses import dataclass
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from threading import Lock
 
 from .dashboard_args_contracts import DashboardArgs
 from .dashboard_server_contracts import DashboardServerDependencies
@@ -15,6 +19,38 @@ from .runtime_types import (
     StateFn,
     ThreadingHttpServerCls,
 )
+
+
+class DashboardHTTPServer(ThreadingHTTPServer):
+    def __init__(
+        self, server_address: tuple[str, int], handler_cls: type[BaseHTTPRequestHandler]
+    ) -> None:
+        self._connections: set[socket.socket] = set()
+        self._connections_lock = Lock()
+        self._closing = False
+        super().__init__(server_address, handler_cls)
+
+    def process_request(self, request: socket.socket, client_address: tuple[str, int]) -> None:
+        with self._connections_lock:
+            if self._closing:
+                super().close_request(request)
+                return
+            self._connections.add(request)
+        super().process_request(request, client_address)
+
+    def close_request(self, request: socket.socket) -> None:
+        with self._connections_lock:
+            self._connections.discard(request)
+            super().close_request(request)
+
+    def server_close(self) -> None:
+        # Accepted keep-alive sockets can outlive the listener and still poll the old radio session.
+        with self._connections_lock:
+            self._closing = True
+            for connection in self._connections:
+                with suppress(OSError):
+                    connection.shutdown(socket.SHUT_RDWR)
+        super().server_close()
 
 
 @dataclass(frozen=True)
