@@ -6,7 +6,12 @@ try:
     import meshtastic
 except Exception:
     meshtastic = None
-from mesh_connection import add_mesh_connection_args, mesh_target_label, open_mesh_interface
+from mesh_connection import (
+    add_mesh_connection_args,
+    mesh_target_label,
+    open_mesh_interface,
+    parse_mesh_host,
+)
 try:
     from meshdash import __version__ as _package_version
 except Exception:
@@ -195,7 +200,7 @@ def _apply_default_gateway(args: argparse.Namespace) -> None:
     gateway_host = str(getattr(args, "default_gateway_host", "") or "").strip()
     if not gateway_host:
         return
-    args.mesh_host = gateway_host
+    args.mesh_host = parse_mesh_host(gateway_host)
     args.mesh_tcp_port = int(getattr(args, "default_gateway_port", DEFAULT_GATEWAY_PORT))
 
 
@@ -738,7 +743,10 @@ def main() -> None:
         run_environment_rollup_backfill(args)
         return
     _warn_if_cli_api_token(args)
-    _apply_default_gateway(args)
+    try:
+        _apply_default_gateway(args)
+    except argparse.ArgumentTypeError as exc:
+        parser.error(str(exc))
     run_dashboard(args)
 
 

@@ -86,6 +86,7 @@ def test_startup_receive_replay_waits_for_history_local_node_id(
     def _open_mesh_interface(_args: object) -> object:
         events.append(("open_interface", None))
         for callback in list(subscriptions):
+            callback({"id": "other-radio"}, object())  # type: ignore[operator]
             callback({"id": "backlog"}, iface)  # type: ignore[operator]
         return iface
 
@@ -143,7 +144,7 @@ def test_startup_receive_replay_waits_for_history_local_node_id(
     assert events.index(("subscribe", "meshtastic.receive")) < events.index(
         ("open_interface", None)
     )
-    assert ("receive_local_id", "!12345678") in events
+    assert events.count(("receive_local_id", "!12345678")) == 1
     assert context.send_chat_fn(text="normal messaging") == {"ok": True}
     assert context.tracker.get_plugin_runtime() == {"enabled": False}
     assert not (tmp_path / "must-not-exist.sqlite3").exists()

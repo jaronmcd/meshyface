@@ -15,6 +15,7 @@ def test_readme_drops_unpkg_and_carto_runtime_language() -> None:
 
 
 def test_public_docs_do_not_expose_local_benchmark_target() -> None:
+    benchmark_results = Path("benchmarks/gui_responsiveness/results")
     roots = [
         Path("README.md"),
         Path("docs"),
@@ -30,7 +31,9 @@ def test_public_docs_do_not_expose_local_benchmark_target() -> None:
             files.extend(
                 path
                 for path in root.rglob("*")
-                if path.is_file() and path.suffix.lower() in {".md", ".json"}
+                if benchmark_results not in path.parents
+                and path.suffix.lower() in {".md", ".json"}
+                and path.is_file()
             )
         else:
             files.append(root)

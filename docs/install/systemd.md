@@ -51,6 +51,11 @@ sudo chown root:dialout /etc/meshyface/dashboard.env
 sudo chmod 0640 /etc/meshyface/dashboard.env
 ```
 
+If DHCP can change the radio's IP address, set `MESH_GATEWAY_HOST=!0123abcd`
+in `dashboard.env`, substituting your radio's Meshtastic node ID. The VM must
+be able to receive the radio's multicast DNS (mDNS) advertisements. Meshyface
+uses the advertised address and port on each connection.
+
 Git checkouts detect their commit automatically. For an unmerged PR preview,
 add `MESH_DASH_PR_NUMBER=<number>` to `dashboard.env`; remove that line when the
 host returns to a normal branch. Do not pin `MESH_DASH_GIT_COMMIT` on this

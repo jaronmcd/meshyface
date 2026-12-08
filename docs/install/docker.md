@@ -38,6 +38,12 @@ docker run --rm -it \
 
 Then open `http://127.0.0.1:8877`.
 
+If the container can receive the radio's multicast DNS (mDNS) advertisements,
+you can set `MESH_GATEWAY_HOST` to the radio's Meshtastic node ID, such as
+`!0123abcd`. Use the same environment variable with Docker Compose. A standard
+Docker bridge typically requires an IP address or a hostname resolvable from
+inside the container.
+
 ## Run With USB Serial Radio
 
 ```bash

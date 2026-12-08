@@ -138,6 +138,7 @@ Pinned direct dependencies in this branch:
 - `meshtastic==2.7.8`
 - `pypubsub==4.0.7`
 - `protobuf==7.34.1`
+- `zeroconf==0.154.0`
 - `pytest==8.4.2` (dev)
 
 Generated report:

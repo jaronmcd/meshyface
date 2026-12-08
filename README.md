@@ -227,8 +227,8 @@ that node.
 
 ### Connection and transport
 
-- `--mesh-host <ip-or-dns>`: TCP radio host
-- `--mesh-tcp-port <port>`: TCP radio port, default `4403`
+- Use `--mesh-host <ip-or-dns-or-node-id>` to connect to a TCP radio.
+- Use `--mesh-tcp-port <port>` to override port `4403` for an IP address or hostname.
 - `--mesh-port <path>`: serial device path
 - `--default-gateway-host <host>`: fallback TCP host if `--mesh-host` is not
   provided and serial is still on the default path
@@ -241,6 +241,11 @@ Related environment variables:
 - `MESH_GATEWAY_HOST`
 - `MESH_GATEWAY_PORT`
 - `MESH_DASH_MESH_PORT` for the default serial path
+
+To follow a radio when its IP address changes, set `MESH_GATEWAY_HOST='!0123abcd'`
+or pass `--mesh-host '!0123abcd'` with your radio's Meshtastic node ID. Meshyface
+looks up that ID and the advertised port with multicast DNS (mDNS) each time it
+connects. The radio and Meshyface must share a network that carries mDNS traffic.
 
 ### HTTP, UI, and security
 

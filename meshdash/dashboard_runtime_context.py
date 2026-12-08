@@ -889,7 +889,11 @@ def build_dashboard_runtime_context(
 
     # Activate only after optional post-accept consumers are attached so text
     # packets buffered while the radio identity was resolving are not lost.
-    receive_buffer.activate(tracker.on_receive)
+    def forward_active_radio_packet(packet: object, interface: object) -> None:
+        if interface is iface:
+            tracker.on_receive(packet, interface)
+
+    receive_buffer.activate(forward_active_radio_packet)
     try:
         setattr(tracker, "_startup_receive_buffer", receive_buffer)
     except Exception:
