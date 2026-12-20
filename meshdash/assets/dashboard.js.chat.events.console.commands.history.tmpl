@@ -78,15 +78,14 @@
             return `[grep] invalid source: ${{source}} (use both|packet|chat)`;
           }}
 
-          const payload = await fetchConsoleHistorySearch({{
-            queryText,
-            limit,
-            before,
-            after,
-            scope,
-            source,
-            scanLimit,
-          }});
+          const payload = await runWithConsoleProgress(
+            ctx.command === "rg" ? "rg" : "grep",
+            "Searching history",
+            (signal) => fetchConsoleHistorySearch({{
+              queryText, limit, before, after, scope, source, scanLimit, signal,
+            }}),
+          );
+          if (payload === null) return "";
           if (!(payload && payload.ok)) {{
             const msg = String((payload && payload.error) || "history search failed");
             return `[grep] ${{msg}}`;

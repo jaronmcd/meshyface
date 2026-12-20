@@ -722,10 +722,39 @@
       syncConsoleCommandInputState();
     }}
 
+    async function runWithConsoleProgress(name, label, task) {{
+      // A batch owns its stop callback across all of its commands.
+      const standalone = !consoleRunningCommand;
+      if (standalone) startConsoleRunningCommand(name);
+      const owner = consoleRunningCommand;
+      const controller = new AbortController();
+      const started = performance.now();
+      const progress = {{ controller, label, started }};
+      owner.progress = progress;
+      const timer = window.setInterval(() => renderConsolePromptBuffer(false), 250);
+      controller.signal.addEventListener("abort", () => window.clearInterval(timer), {{ once: true }});
+      try {{
+        renderConsolePromptBuffer(true);
+        const result = await task(controller.signal);
+        return controller.signal.aborted ? null : result;
+      }} catch (error) {{
+        if (!controller.signal.aborted) throw error;
+        return null;
+      }} finally {{
+        window.clearInterval(timer);
+        if (owner.progress === progress) delete owner.progress;
+        if (consoleRunningCommand === owner) {{
+          if (standalone) stopConsoleRunningCommand("done", false);
+          else renderConsolePromptBuffer(false);
+        }}
+      }}
+    }}
+
     function stopConsoleRunningCommand(reason = "stopped", emitStatus = true) {{
       if (!consoleRunningCommand) return false;
       const active = consoleRunningCommand;
       consoleRunningCommand = null;
+      if (active.progress) active.progress.controller.abort();
       syncConsoleCommandInputState();
       if (typeof active.stop === "function") {{
         try {{

@@ -70,3 +70,44 @@ def test_dashboard_js_help_documents_console_autocomplete_and_search_modes() -> 
     assert "live grep [-i] [-v <text>] <text> [from!=%self] - stream matching live packet groups" in js
     assert "grep <text> or rg <text> - search retained packet/chat history with context windows" in js
     assert "/search <text> - filter visible console output live from the prompt" in js
+
+
+def test_console_search_interruption_preserves_next_command_and_batch() -> None:
+    import shutil
+
+    import pytest
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    js = build_dashboard_js(refresh_ms=1000, node_history_hours=24, node_history_max_points=240)
+    start = js.index("function startConsoleRunningCommand(")
+    end = js.index("function stopConsoleInteractiveSession(", start)
+    with playwright.sync_playwright() as runtime:
+        executable = shutil.which("chromium")
+        if not executable and not Path(runtime.chromium.executable_path).exists():
+            pytest.skip("Playwright Chromium unavailable")
+        browser = runtime.chromium.launch(executable_path=executable)
+        page = browser.new_page()
+        page.add_script_tag(content="""
+            let consoleRunningCommand = null;
+            function syncConsoleCommandInputState() {}
+            function renderConsolePromptBuffer() {}
+        """ + js[start:end])
+        page.evaluate("""async () => {
+            let finish, signal;
+            const pending = runWithConsoleProgress("grep", "Searching history", s => {
+                signal = s;
+                return new Promise(resolve => { finish = resolve; });
+            });
+            stopConsoleRunningCommand("interrupted");
+            if (!signal.aborted) throw Error("request still running");
+            let stopped = false;
+            startConsoleRunningCommand("batch", () => { stopped = true; });
+            finish("late");
+            if (await pending !== null) throw Error("late result");
+            const result = await runWithConsoleProgress("rg", "Searching history", async () => 42);
+            if (result !== 42 || consoleRunningCommand.name !== "batch" || consoleRunningCommand.progress)
+                throw Error("lost batch state");
+            stopConsoleRunningCommand("interrupted");
+            if (!stopped) throw Error("lost batch interrupt callback");
+        }""")
+        browser.close()

@@ -63,7 +63,7 @@
       if (source) {{
         params.set("source", source);
       }}
-      const resp = await fetch(`/api/history/search?${{params.toString()}}`, {{ cache: "no-store" }});
+      const resp = await fetch(`/api/history/search?${{params.toString()}}`, {{ cache: "no-store", signal: options.signal }});
       if (!resp.ok) throw new Error(`history search API ${{resp.status}}`);
       const payload = await resp.json();
       return (payload && typeof payload === "object") ? payload : {{}};

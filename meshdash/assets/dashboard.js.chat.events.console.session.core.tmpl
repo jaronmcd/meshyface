@@ -29,6 +29,7 @@
     }}
 
     function resolveConsolePromptRunningHint() {{
+      if (consoleRunningCommand && consoleRunningCommand.progress) return "";
       const runningName = consoleRunningCommand && consoleRunningCommand.name
         ? String(consoleRunningCommand.name).trim().toLowerCase()
         : "";
@@ -42,7 +43,10 @@
       const prompt = String(promptLabel == null ? "" : promptLabel).trim() || "$";
       const draft = String(draftValue == null ? "" : draftValue);
       const separator = /[$>]$/.test(prompt) ? "" : " ";
-      const promptWithSeparator = `${{prompt}}${{separator}}`;
+      const progress = consoleRunningCommand && consoleRunningCommand.progress;
+      const promptWithSeparator = progress
+        ? `${{prompt}} ${{progress.label}}… ${{((performance.now() - progress.started) / 1000).toFixed(1)}}s (Ctrl+C to cancel) `
+        : `${{prompt}}${{separator}}`;
       const input = consoleCommandInputElement();
       const focused = input instanceof HTMLInputElement && document.activeElement === input;
       if (!(activeLayoutView === "console" && focused)) {{
