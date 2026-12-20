@@ -187,3 +187,28 @@ def test_console_output_uses_syntax_highlighting() -> None:
     assert "#5eead4" in dark_broadcast_style
     assert "#2563eb" not in mesh_tag_style
     assert "#93c5fd" not in dark_mesh_tag_style
+
+
+def test_console_quoted_values_do_not_reenter_json_parser() -> None:
+    import shutil
+
+    import pytest
+
+    playwright = pytest.importorskip("playwright.sync_api")
+    template = Path("meshdash/assets/dashboard.js.chat.events.console.session.core.tmpl").read_text()
+    start = template.index("function consoleSyntaxSpan(")
+    end = template.index("function consoleSyntaxPlainSegmentHtml(", start)
+    with playwright.sync_playwright() as runtime:
+        executable = shutil.which("chromium")
+        if not executable and not Path(runtime.chromium.executable_path).exists():
+            pytest.skip("Playwright Chromium unavailable")
+        browser = runtime.chromium.launch(executable_path=executable)
+        page = browser.new_page()
+        page.add_script_tag(content="function escAttr(s){return s.replaceAll('<','&lt;')}\n"
+                            + template[start:end].format())
+        for value in [r'"test\": text"', '''"test': text"''']:
+            assert not page.evaluate("s => consoleSyntaxLooksLikeJsonSegment(s)", value)
+            assert "console-syntax-string" in page.evaluate("s => consoleSyntaxValueHtml(s)", value)
+        assert page.evaluate("""() => consoleSyntaxLooksLikeJsonSegment('"test": 1')""")
+        assert page.evaluate("() => consoleSyntaxValueHtml('<x>', 12)") == "&lt;x>"
+        browser.close()

@@ -548,7 +548,7 @@
 
     function consoleSyntaxLooksLikeJsonSegment(rawValue) {{
       const value = String(rawValue == null ? "" : rawValue).trim();
-      return /^(?:\{{|\[)/.test(value) || /^["'][^"']+["']\s*:/.test(value);
+      return /^(?:\{{|\[)/.test(value) || /^(?:"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*:/.test(value);
     }}
 
     function consoleSyntaxLooksLikeNestedKeyValue(rawValue) {{
@@ -608,7 +608,8 @@
     function consoleSyntaxValueHtml(rawValue, depth = 0, keyContext = "") {{
       const value = String(rawValue == null ? "" : rawValue);
       const trimmed = value.trim();
-      if (!trimmed) return escAttr(value);
+      // Keep unexpected nested values readable without exhausting the call stack.
+      if (!trimmed || depth >= 12) return escAttr(value);
       if (consoleSyntaxEndpointKey(keyContext)) {{
         const endpointHtml = consoleSyntaxEndpointValueHtml(value);
         if (endpointHtml) return endpointHtml;
